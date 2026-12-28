@@ -26,6 +26,7 @@ if (-not (Test-Path -LiteralPath $script:ReportsDir)) {
 . (Join-Path $script:AppDir 'RamCleaner.ps1')
 . (Join-Path $script:AppDir 'AutoGameMode.ps1')
 . (Join-Path $script:AppDir 'Updater.ps1')
+. (Join-Path $script:AppDir 'GameProfiles.ps1')
 
 $script:LastReportPath = $null
 $script:LastReportText = $null
@@ -350,6 +351,13 @@ $script:IsBusy         = $false
                                 </StackPanel>
                             </Button>
 
+                            <Button x:Name="NavGames" Style="{StaticResource NavButton}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Игры и профили" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
                             <Button x:Name="NavFps" Style="{StaticResource NavButton}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xEC4A;" FontFamily="Segoe MDL2 Assets" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Center"/>
@@ -601,6 +609,62 @@ $script:IsBusy         = $false
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
+
+                        <!-- ==================== СТРАНИЦА 1Б: ИГРЫ И ПРОФИЛИ ==================== -->
+                        <Grid x:Name="PageGames" Margin="22,18,22,14" Visibility="Collapsed">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0" Background="#131926" BorderBrush="#233046" BorderThickness="1" CornerRadius="12" Padding="14" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Индивидуальная настройка мощности под каждую игру" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    <TextBlock Margin="0,5,0,0" FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" LineHeight="18"
+                                               Text="• Максимум (зелёная молния) — 100% мощь Xeon, 0% парковки, таймер 1 мс, пауза обновлений, анти-сон, очистка ОЗУ (для Majestic RP).&#x0a;• Средний / Тихий игровой (бирюзовая) — 99% CPU без воя кулера, 0% парковки, таймер 1 мс, пауза обновлений, анти-сон, очистка ОЗУ (для Dead by Daylight).&#x0a;• Лёгкий игровой (синяя) — тихий, но бодрый CPU (35–99%, 0% парковки), таймер 1 мс, пауза обновлений, анти-сон и очистка ОЗУ (для Roblox)."/>
+                                </StackPanel>
+                            </Border>
+
+                            <ListView x:Name="ListGameProfiles" Grid.Row="1" Background="#0E131D" BorderBrush="#233046" Foreground="#E2E8F0" SelectionMode="Single">
+                                <ListView.View>
+                                    <GridView>
+                                        <GridViewColumn Header="Игра" Width="200" DisplayMemberBinding="{Binding Name}"/>
+                                        <GridViewColumn Header="Профиль мощности" Width="195" DisplayMemberBinding="{Binding ProfileText}"/>
+                                        <GridViewColumn Header="Процессы (.exe)" Width="355" DisplayMemberBinding="{Binding ProcText}"/>
+                                    </GridView>
+                                </ListView.View>
+                            </ListView>
+
+                            <WrapPanel Grid.Row="2" Margin="0,10,0,0">
+                                <Button x:Name="BtnProfMax" Style="{StaticResource HeroButton}" Padding="12,7" FontSize="12" Margin="0,0,8,6" Content="Максимум (100%)"/>
+                                <Button x:Name="BtnProfQuiet" Style="{StaticResource AccentButton}" Padding="12,7" FontSize="12" Margin="0,0,8,6" Content="Средний (Тихий)"/>
+                                <Button x:Name="BtnProfLight" Style="{StaticResource GhostButton}" Foreground="#60A5FA" Padding="12,7" FontSize="12" Margin="0,0,8,6" Content="Лёгкий (Бесшумный)"/>
+                                <Button x:Name="BtnProfOff" Style="{StaticResource GhostButton}" Padding="12,7" FontSize="12" Margin="0,0,8,6" Content="Выкл"/>
+                                <Button x:Name="BtnProfDelete" Style="{StaticResource GhostButton}" Foreground="#FCA5A5" Padding="12,7" FontSize="12" Margin="0,0,0,6" Content="Удалить игру"/>
+                            </WrapPanel>
+
+                            <Border Grid.Row="3" Margin="0,8,0,0" Background="#131926" BorderBrush="#233046" BorderThickness="1" CornerRadius="10" Padding="12">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,8">
+                                        <Button x:Name="BtnPickGameFile" DockPanel.Dock="Left" Style="{StaticResource HeroButton}" Padding="16,8" FontSize="12.5"
+                                                Content="Выбрать игру (ярлык с Рабочего стола или .exe) — мощность подберётся САМА!"/>
+                                    </DockPanel>
+                                    <DockPanel>
+                                        <Button x:Name="BtnAddCustomGame" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Padding="12,5" FontSize="11.5" Content="Добавить вручную (авто-профиль)"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Или вручную — Название:" VerticalAlignment="Center" Foreground="#64748B" Margin="0,0,6,0" FontSize="11.5"/>
+                                            <TextBox x:Name="TxtNewGameName" Width="135" Background="#0E131D" Foreground="#F1F5F9" BorderBrush="#2D3A50" Padding="5,3" Margin="0,0,10,0" Text="CS2"/>
+                                            <TextBlock Text="Процесс:" VerticalAlignment="Center" Foreground="#64748B" Margin="0,0,6,0" FontSize="11.5"/>
+                                            <TextBox x:Name="TxtNewGameProc" Width="135" Background="#0E131D" Foreground="#F1F5F9" BorderBrush="#2D3A50" Padding="5,3" Text="cs2"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock x:Name="TxtGameProfStatus" Margin="0,6,0,0" FontSize="11.5" Foreground="#10B981" TextWrapping="Wrap"
+                                               Text="Изменения подхватываются треем автоматически за 4 секунды."/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
 
                         <!-- ==================== СТРАНИЦА 2: ПРОКАЧКА FPS (МАКСИМУМ) ==================== -->
                         <ScrollViewer x:Name="PageFps" VerticalScrollBarVisibility="Auto" Padding="22,18,22,18" Visibility="Collapsed">
@@ -879,6 +943,7 @@ if ($isAdmin) {
 # --- Навигация бокового меню ---
 $script:NavMap = @(
     @{ Btn = 'NavHome';    Page = 'PageHome';    Title = 'Главная — Проверка и максимум FPS в 1 клик' },
+    @{ Btn = 'NavGames';   Page = 'PageGames';   Title = 'Игры и профили — Настройка мощности под каждую игру' },
     @{ Btn = 'NavFps';     Page = 'PageFps';     Title = 'Прокачка FPS — Максимальные безопасные настройки' },
     @{ Btn = 'NavDiag';    Page = 'PageDiag';    Title = 'Диагностика угроз — 17 глубоких проверок' },
     @{ Btn = 'NavClean';   Page = 'PageClean';   Title = 'Очистка мусора — Шейдеры, Temp и Discord' },
@@ -903,6 +968,7 @@ function Select-NavPage {
 }
 
 $ui['NavHome'].Add_Click({ Select-NavPage 'PageHome' })
+$ui['NavGames'].Add_Click({ Select-NavPage 'PageGames'; Update-GameProfilesGrid })
 $ui['NavFps'].Add_Click({ Select-NavPage 'PageFps' })
 $ui['NavDiag'].Add_Click({ Select-NavPage 'PageDiag' })
 $ui['NavClean'].Add_Click({ Select-NavPage 'PageClean' })
@@ -1618,8 +1684,102 @@ $ui['BtnCheckUpdate'].Add_Click({
     }
 })
 
+# --- Страница «Игры и профили» ---
+$script:GamesConfigState = $null
+
+function Update-GameProfilesGrid {
+    try {
+        $script:GamesConfigState = Load-GameProfilesConfig -RootDir $script:RootDir
+        $ui['ListGameProfiles'].ItemsSource = Convert-GamesForGrid -Games $script:GamesConfigState.Games
+    } catch {}
+}
+
+function Set-SelectedGameProfile {
+    param([string]$NewProfile)
+    $sel = $ui['ListGameProfiles'].SelectedItem
+    if (-not $sel) {
+        $ui['TxtGameProfStatus'].Text = 'Сначала кликни по нужной игре в списке выше.'
+        return
+    }
+    $updated = New-Object System.Collections.ArrayList
+    foreach ($g in @($script:GamesConfigState.Games)) {
+        if ($g.Id -eq $sel.Id -and $g.Name -eq $sel.Name) {
+            [void]$updated.Add([PSCustomObject]@{ Id = $g.Id; Name = $g.Name; Processes = @($g.Processes); Profile = $NewProfile })
+        } else {
+            [void]$updated.Add($g)
+        }
+    }
+    Save-GameProfilesConfig -RootDir $script:RootDir -NightQuietMode $script:GamesConfigState.NightQuietMode -Games @($updated)
+    Update-GameProfilesGrid
+    $ui['TxtGameProfStatus'].Text = "Сохранено! Для «$($sel.Name)» установлен профиль «$(Get-ProfileDisplayName $NewProfile)» — трей применит сам за 4 сек."
+}
+
+$ui['BtnProfMax'].Add_Click({ Set-SelectedGameProfile 'Max' })
+$ui['BtnProfQuiet'].Add_Click({ Set-SelectedGameProfile 'Quiet' })
+$ui['BtnProfLight'].Add_Click({ Set-SelectedGameProfile 'Light' })
+$ui['BtnProfOff'].Add_Click({ Set-SelectedGameProfile 'Off' })
+
+$ui['BtnProfDelete'].Add_Click({
+    $sel = $ui['ListGameProfiles'].SelectedItem
+    if (-not $sel) { $ui['TxtGameProfStatus'].Text = 'Выбери игру для удаления.'; return }
+    $updated = @($script:GamesConfigState.Games | Where-Object { -not ($_.Id -eq $sel.Id -and $_.Name -eq $sel.Name) })
+    Save-GameProfilesConfig -RootDir $script:RootDir -NightQuietMode $script:GamesConfigState.NightQuietMode -Games $updated
+    Update-GameProfilesGrid
+    $ui['TxtGameProfStatus'].Text = "Игра «$($sel.Name)» удалена из авто-режима."
+})
+
+$ui['BtnPickGameFile'].Add_Click({
+    $dlg = New-Object System.Windows.Forms.OpenFileDialog
+    $dlg.Title = 'Выбери ярлык игры с Рабочего стола или её .exe файл'
+    $dlg.InitialDirectory = [Environment]::GetFolderPath('Desktop')
+    $dlg.Filter = 'Игры и ярлыки (*.lnk;*.exe)|*.lnk;*.exe|Все файлы (*.*)|*.*'
+    $dlg.DereferenceLinks = $false
+    if ($dlg.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK) { return }
+
+    $info = Resolve-GameFileSelection -SelectedPath $dlg.FileName
+    if (-not $info.ProcessName) {
+        $ui['TxtGameProfStatus'].Text = 'Не удалось определить .exe процесс из выбранного ярлыка (если это Steam-ярлык .url, выбери сам .exe файл в папке игры).'
+        return
+    }
+    $rec = Get-AutoRecommendedGameProfile -GameName $info.Name -ProcessName $info.ProcessName -ExePath $info.ExePath
+    $updated = New-Object System.Collections.ArrayList
+    foreach ($g in @($script:GamesConfigState.Games)) { [void]$updated.Add($g) }
+    [void]$updated.Add([PSCustomObject]@{
+        Id        = 'Custom_' + (Get-Date -Format 'HHmmss')
+        Name      = $info.Name
+        Processes = @($info.ProcessName)
+        Profile   = $rec.Profile
+    })
+    Save-GameProfilesConfig -RootDir $script:RootDir -NightQuietMode $script:GamesConfigState.NightQuietMode -Games @($updated)
+    Update-GameProfilesGrid
+    $ui['TxtGameProfStatus'].Text = "Добавлена «$($info.Name)» ($($info.ProcessName)) -> авто-профиль: $(Get-ProfileDisplayName $rec.Profile) ($($rec.Reason))."
+})
+
+$ui['BtnAddCustomGame'].Add_Click({
+    $gName = $ui['TxtNewGameName'].Text.Trim()
+    $gProc = ($ui['TxtNewGameProc'].Text.Trim() -replace '\.exe$', '')
+    if (-not $gName -or -not $gProc) {
+        $ui['TxtGameProfStatus'].Text = 'Впиши название игры и имя её процесса (например: cs2).'
+        return
+    }
+    $procs = @($gProc -split '[,;]' | ForEach-Object { ($_.Trim() -replace '\.exe$', '') } | Where-Object { $_ })
+    $rec = Get-AutoRecommendedGameProfile -GameName $gName -ProcessName ($procs -join ' ')
+    $updated = New-Object System.Collections.ArrayList
+    foreach ($g in @($script:GamesConfigState.Games)) { [void]$updated.Add($g) }
+    [void]$updated.Add([PSCustomObject]@{
+        Id        = 'Custom_' + (Get-Date -Format 'HHmmss')
+        Name      = $gName
+        Processes = $procs
+        Profile   = $rec.Profile
+    })
+    Save-GameProfilesConfig -RootDir $script:RootDir -NightQuietMode $script:GamesConfigState.NightQuietMode -Games @($updated)
+    Update-GameProfilesGrid
+    $ui['TxtGameProfStatus'].Text = "Добавлена «$gName» -> авто-профиль: $(Get-ProfileDisplayName $rec.Profile) ($($rec.Reason))."
+})
+
 # Заполняем живые карточки железа, статус авто-режима и списки
 Update-AutoModeBadge
+Update-GameProfilesGrid
 Update-HudHeaderSpecs
 Update-StartupList
 Update-HeavyRamList

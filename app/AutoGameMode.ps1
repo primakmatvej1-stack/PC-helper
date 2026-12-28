@@ -127,9 +127,25 @@ function Install-AutoGameMode {
         Copy-Item -Path (Join-Path $SourceRootDir 'app\*') -Destination $destApp -Recurse -Force -ErrorAction Stop
     }
 
-    # Сохраняем выбранный профиль игры (Дневной или Ночной тихий)
+    # Сохраняем конфиг с профилями игр (Majestic=Max, Dead by Daylight=Quiet, Roblox=Light), сохраняя пользовательские игры если уже были
     $cfgFile = Join-Path $script:InstallDir 'guard_config.json'
-    $cfgJson = (@{ NightQuietMode = $NightQuietDefault } | ConvertTo-Json)
+    $existingGames = $null
+    if (Test-Path -LiteralPath $cfgFile) {
+        try {
+            $old = Get-Content -LiteralPath $cfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            if ($old -and ($old.PSObject.Properties.Name -contains 'Games') -and $old.Games) {
+                $existingGames = @($old.Games)
+            }
+        } catch {}
+    }
+    if (-not $existingGames) {
+        $existingGames = @(
+            @{ Id = 'Majestic'; Name = 'GTA V / Majestic RP'; Processes = @('GTA5', 'GTA5_Enhanced', 'ragemp_v', 'altv'); Profile = 'Max' },
+            @{ Id = 'DBD';      Name = 'Dead by Daylight';    Processes = @('DeadByDaylight-Win64-Shipping', 'DeadByDaylight-EGS-Shipping', 'DeadByDaylight-WinGDK-Shipping', 'DeadByDaylight'); Profile = 'Quiet' },
+            @{ Id = 'Roblox';   Name = 'Roblox';              Processes = @('RobloxPlayerBeta'); Profile = 'Light' }
+        )
+    }
+    $cfgJson = (@{ NightQuietMode = $NightQuietDefault; Games = $existingGames } | ConvertTo-Json -Depth 6)
     [System.IO.File]::WriteAllText($cfgFile, $cfgJson, [System.Text.UTF8Encoding]::new($false))
 
     # 6. Регистрируем задачу Планировщика с правами Highest (тихий автостарт без UAC и без окон!)
