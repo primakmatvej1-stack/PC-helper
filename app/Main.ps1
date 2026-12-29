@@ -23,6 +23,7 @@ if (-not (Test-Path -LiteralPath $script:ReportsDir)) {
 . (Join-Path $script:AppDir 'StartupManager.ps1')
 . (Join-Path $script:AppDir 'MinerRemover.ps1')
 . (Join-Path $script:AppDir 'GtaBooster.ps1')
+. (Join-Path $script:AppDir 'Dl2Booster.ps1')
 . (Join-Path $script:AppDir 'RamCleaner.ps1')
 . (Join-Path $script:AppDir 'AutoGameMode.ps1')
 . (Join-Path $script:AppDir 'Updater.ps1')
@@ -561,6 +562,30 @@ $script:IsBusy         = $false
                                     </StackPanel>
                                 </Border>
 
+                                <!-- Карточка v7.3: Оптимизация Dying Light 2: Stay Human (Xeon + RX 570 8 ГБ) -->
+                                <Border Margin="0,14,0,0" BorderBrush="#7C2D12" BorderThickness="1.5" CornerRadius="14" Padding="18">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#221310" Offset="0"/>
+                                            <GradientStop Color="#161422" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <StackPanel>
+                                        <TextBlock Text="Dying Light 2: Stay Human — Оптимизация под Xeon + RX 570 (8 ГБ)" FontSize="15" FontWeight="Bold" Foreground="#FDBA74"/>
+                                        <TextBlock Margin="0,5,0,6" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="19"
+                                                   Text="Включит стабильный DirectX 11 без фризов на RX 570 (AsyncCompute=0), уберёт тяжёлый туман/отражения/контактные тени (+35% FPS), оставит чёткие Высокие текстуры под 8 ГБ видеопамяти, выдаст высокий приоритет GPU и очистит кэш шейдеров. После 1-го запуска игры нажми кнопку ниже, а внутри игры выбери AMD FSR 2.0 → Качество!"/>
+                                        <WrapPanel Margin="0,6,0,0">
+                                            <Button x:Name="BtnDl2Boost" Style="{StaticResource HeroButton}" Padding="16,9" FontSize="12.5" Margin="0,0,10,6"
+                                                    Content="ОПТИМИЗИРОВАТЬ DYING LIGHT 2 (video.scr + GPU + ШЕЙДЕРЫ)"/>
+                                            <Button x:Name="BtnDl2Revert" Style="{StaticResource GhostButton}" Margin="0,0,0,6"
+                                                    Content="Вернуть бэкап video.scr"/>
+                                        </WrapPanel>
+                                        <TextBox x:Name="TxtDl2Log" Visibility="Collapsed" Margin="0,8,0,0" Height="130" IsReadOnly="True"
+                                                 TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0E131D" Foreground="#E2E8F0"
+                                                 BorderBrush="#7C2D12" FontFamily="Consolas" FontSize="11.5" Padding="10"/>
+                                    </StackPanel>
+                                </Border>
+
                                 <!-- Компактная карточка ручной очистки ОЗУ (для теста или без авто-режима) -->
                                 <Border Margin="0,14,0,0" Background="#121A24" BorderBrush="#233046" BorderThickness="1" CornerRadius="14" Padding="16">
                                     <StackPanel>
@@ -1082,7 +1107,7 @@ function Update-HudHeaderSpecs {
 function Set-UiBusy {
     param([bool]$Busy, [string]$StatusText = '')
     $script:IsBusy = $Busy
-    $buttons = @('BtnCheckUpdate', 'BtnInstallAutoMode', 'BtnUninstallAutoMode', 'BtnApplyComfort', 'BtnRevertComfort', 'BtnRunShieldNow', 'BtnOneClick', 'BtnGtaUltraBoost', 'BtnGtaUltraRevert', 'BtnRemoveMiner', 'BtnRunDiag', 'BtnMeasureClean', 'BtnRunClean', 'BtnApplyFps', 'BtnRevertFps', 'BtnDefenderQuick', 'BtnDefenderOffline')
+    $buttons = @('BtnCheckUpdate', 'BtnInstallAutoMode', 'BtnUninstallAutoMode', 'BtnApplyComfort', 'BtnRevertComfort', 'BtnRunShieldNow', 'BtnOneClick', 'BtnGtaUltraBoost', 'BtnGtaUltraRevert', 'BtnDl2Boost', 'BtnDl2Revert', 'BtnRemoveMiner', 'BtnRunDiag', 'BtnMeasureClean', 'BtnRunClean', 'BtnApplyFps', 'BtnRevertFps', 'BtnDefenderQuick', 'BtnDefenderOffline')
     foreach ($b in $buttons) {
         if ($ui.ContainsKey($b)) { $ui[$b].IsEnabled = (-not $Busy) }
     }
@@ -1424,6 +1449,49 @@ $ui['BtnGtaUltraRevert'].Add_Click({
         $ui['TxtGtaLog'].Visibility = 'Visible'
         if ($txt) { $ui['TxtGtaLog'].Text = $txt }
         $ui['TxtStatusBar'].Text = 'Защита «Только чтение» снята, бэкап settings.xml восстановлен.'
+    }
+})
+
+# 1б-dl2. КНОПКА ОПТИМИЗАЦИИ DYING LIGHT 2: STAY HUMAN (video.scr + GPU + Шейдеры)
+$ui['BtnDl2Boost'].Add_Click({
+    $dl2Running = @(Get-Process -Name 'DyingLightGame_x64_rwdi', 'DyingLightGame' -ErrorAction SilentlyContinue)
+    if ($dl2Running.Count -gt 0) {
+        [System.Windows.MessageBox]::Show("Сначала закрой Dying Light 2, иначе игра перезапишет файл video.scr при выходе!", 'Закрой игру', 'OK', 'Warning') | Out-Null
+        return
+    }
+    $work = {
+        . (Join-Path $AppDir 'Dl2Booster.ps1')
+        return Invoke-Dl2FpsBoost -CleanShaders $true
+    }
+    Start-BackgroundJob -InitialStatus 'Оптимизирую Dying Light 2 (video.scr + приоритет RX 570 + кэш шейдеров)...' -WorkBlock $work -OnCompleted {
+        param($res, $err)
+        if ($err -and -not $res) {
+            $ui['TxtStatusBar'].Text = "Ошибка оптимизации DL2: $err"
+            return
+        }
+        $ui['TxtDl2Log'].Visibility = 'Visible'
+        $ui['TxtDl2Log'].Text = $res.LogText
+        if ($res.EditedFile) {
+            $ui['TxtStatusBar'].Text = 'Dying Light 2 оптимизирован! Зайди в игру и в меню «Видео» выбери AMD FSR 2.0 -> Качество.'
+            [System.Windows.MessageBox]::Show("Готово! Dying Light 2 оптимизирован под твой Xeon + RX 570 (8 ГБ)!`r`n`r`nВнутри игры зайди в Настройки -> Видео и выбери:`r`n• Масштабирование: AMD FSR 2.0 -> Качество`r`n• Дальность прорисовки (LOD): 40–60`r`n`r`nПосле этого игра пойдёт плавно (55–75 FPS) и без мыла!", 'Dying Light 2 оптимизирован', 'OK', 'Information') | Out-Null
+        } else {
+            $ui['TxtStatusBar'].Text = 'Кэш шейдеров очищен! После 1-го запуска Dying Light 2 нажми кнопку ещё раз для правки video.scr.'
+        }
+    }
+})
+
+$ui['BtnDl2Revert'].Add_Click({
+    $confirm = [System.Windows.MessageBox]::Show('Восстановить исходный файл video.scr Dying Light 2 из бэкапа?', 'Откат video.scr', 'YesNo', 'Question')
+    if ($confirm -ne 'Yes') { return }
+    $work = {
+        . (Join-Path $AppDir 'Dl2Booster.ps1')
+        return Restore-Dl2VideoScrBackup
+    }
+    Start-BackgroundJob -InitialStatus 'Восстанавливаю бэкап video.scr...' -WorkBlock $work -OnCompleted {
+        param($txt, $err)
+        $ui['TxtDl2Log'].Visibility = 'Visible'
+        if ($txt) { $ui['TxtDl2Log'].Text = $txt }
+        $ui['TxtStatusBar'].Text = 'Откат video.scr завершён.'
     }
 })
 

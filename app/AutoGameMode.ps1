@@ -155,9 +155,10 @@ function Install-AutoGameMode {
     }
     if (-not $existingGames) {
         $existingGames = @(
-            @{ Id = 'Majestic'; Name = 'GTA V / Majestic RP'; Processes = @('GTA5', 'GTA5_Enhanced', 'ragemp_v', 'altv'); Profile = 'Max' },
-            @{ Id = 'DBD';      Name = 'Dead by Daylight';    Processes = @('DeadByDaylight-Win64-Shipping', 'DeadByDaylight-EGS-Shipping', 'DeadByDaylight-WinGDK-Shipping', 'DeadByDaylight'); Profile = 'Quiet' },
-            @{ Id = 'Roblox';   Name = 'Roblox';              Processes = @('RobloxPlayerBeta'); Profile = 'Light' }
+            @{ Id = 'Majestic'; Name = 'GTA V / Majestic RP';       Processes = @('GTA5', 'GTA5_Enhanced', 'ragemp_v', 'altv'); Profile = 'Max' },
+            @{ Id = 'DL2';      Name = 'Dying Light 2: Stay Human'; Processes = @('DyingLightGame_x64_rwdi', 'DyingLightGame'); Profile = 'Max' },
+            @{ Id = 'DBD';      Name = 'Dead by Daylight';          Processes = @('DeadByDaylight-Win64-Shipping', 'DeadByDaylight-EGS-Shipping', 'DeadByDaylight-WinGDK-Shipping', 'DeadByDaylight'); Profile = 'Quiet' },
+            @{ Id = 'Roblox';   Name = 'Roblox';                    Processes = @('RobloxPlayerBeta'); Profile = 'Light' }
         )
     }
     $cfgJson = (@{

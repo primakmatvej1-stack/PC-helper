@@ -21,6 +21,12 @@ function Get-DefaultGameList {
             Profile   = 'Max'
         },
         [PSCustomObject]@{
+            Id        = 'DL2'
+            Name      = 'Dying Light 2: Stay Human'
+            Processes = @('DyingLightGame_x64_rwdi', 'DyingLightGame')
+            Profile   = 'Max'
+        },
+        [PSCustomObject]@{
             Id        = 'DBD'
             Name      = 'Dead by Daylight'
             Processes = @('DeadByDaylight-Win64-Shipping', 'DeadByDaylight-EGS-Shipping', 'DeadByDaylight-WinGDK-Shipping', 'DeadByDaylight')
@@ -219,7 +225,7 @@ function Convert-GamesForGrid {
 # Умный авто-детектор ЛЮБЫХ новых игр (строго игнорирует браузеры, Discord, Telegram, лаунчеры и Windows!)
 $script:NonGameProcRegex = '(?i)^(explorer|browser|chrome|msedge|opera|firefox|brave|vivaldi|yandex|discord|telegram|whatsapp|skype|zoom|teams|steam|steamwebhelper|steamservice|epicgameslauncher|eosoverlayrenderer|eadesktop|ealaucher|upc|ubisoftconnect|battle\.net|riotclient|lgc|wgc|majestic\s*launcher|launcher|updater|uninstall|setup|install|crashhandler|crashreporter|obs64|obs32|medal|nvidia|radeonsoftware|amdrsserv|powershell|pwsh|cmd|conhost|code|devenv|antigravity|notepad|winrar|7zfm|qbittorrent|utorrent|mediaget|spotify|dotify|vlc|mpc-hc|photoshop|blender|taskmgr|mmc|regedit|systemsettings|applicationframehost|searchhost|searchapp|shellexperiencehost|textinputhost|lockapp|dwm|svchost)$'
 $script:GameLibraryPathRegex = '(?i)\\(steamapps\\common|epic games|games|riot games|gog games|gog galaxy\\games|ubisoft game launcher\\games|ea games|origin games|xboxgames|battlenet|lesta\\games|wargaming\.net|ragemp|altv|roblox\\versions)\\'
-$script:KnownGameProcRegex = '(?i)(gta5|ragemp_v|altv|cyberpunk|rdr2|rustclient|escapefromtarkov|cod|bf2042|bf1|bfv|tslgame|fortniteclient|r5apex|^cs2$|stalker|hogwartslegacy|eldenring|dayz|metro|witcher3|forza|beamng|squadgame|arma3|deadbydaylight|^dota2$|valorant|league\s*of\s*legends|worldoftanks|aces|phasmophobia|lethal\s*company|sonsoftheforest|left4dead|rocketleague|overwatch|rainbowsix|genshinimpact|starrail|palworld|javaw|sotgame|valheim|gmod|robloxplayerbeta|terraria|among\s*us|stardew\s*valley|brawlhalla|hollow_knight|geometrydash|^osu!$|factorio|rimworld|fallguys|cuphead|buckshot|balatro|ultrakill|unturned|warface|stalcraft|subnautica|crossout)'
+$script:KnownGameProcRegex = '(?i)(gta5|ragemp_v|altv|dyinglightgame|dyinglight|cyberpunk|rdr2|rustclient|escapefromtarkov|cod|bf2042|bf1|bfv|tslgame|fortniteclient|r5apex|^cs2$|stalker|hogwartslegacy|eldenring|dayz|metro|witcher3|forza|beamng|squadgame|arma3|deadbydaylight|^dota2$|valorant|league\s*of\s*legends|worldoftanks|aces|phasmophobia|lethal\s*company|sonsoftheforest|left4dead|rocketleague|overwatch|rainbowsix|genshinimpact|starrail|palworld|javaw|sotgame|valheim|gmod|robloxplayerbeta|terraria|among\s*us|stardew\s*valley|brawlhalla|hollow_knight|geometrydash|^osu!$|factorio|rimworld|fallguys|cuphead|buckshot|balatro|ultrakill|unturned|warface|stalcraft|subnautica|crossout)'
 
 function Test-IsProcessExcludedFromAutoGame {
     param([string]$ProcessName, [string]$ExePath)

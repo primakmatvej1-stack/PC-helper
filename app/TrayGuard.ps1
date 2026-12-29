@@ -68,6 +68,12 @@ function Get-DefaultGameProfiles {
             Profile   = 'Max'
         },
         [PSCustomObject]@{
+            Id        = 'DL2'
+            Name      = 'Dying Light 2: Stay Human'
+            Processes = @('DyingLightGame_x64_rwdi', 'DyingLightGame')
+            Profile   = 'Max'
+        },
+        [PSCustomObject]@{
             Id        = 'DBD'
             Name      = 'Dead by Daylight'
             Processes = @('DeadByDaylight-Win64-Shipping', 'DeadByDaylight-EGS-Shipping', 'DeadByDaylight-WinGDK-Shipping', 'DeadByDaylight')
@@ -581,7 +587,7 @@ $miCopySpecs      = New-Object System.Windows.Forms.ToolStripMenuItem('Скоп�
 $miOpenDownloads  = New-Object System.Windows.Forms.ToolStripMenuItem('Открыть папку «Загрузки»')
 [void]$miToolsMenu.DropDownItems.AddRange(@($miWhoLoadsPc, $miShieldNow, $miRestartExpl, $miFlushDns, $miCopySpecs, $miOpenDownloads))
 
-$miOpenUi        = New-Object System.Windows.Forms.ToolStripMenuItem('Открыть окно PC-Helper v7.2')
+$miOpenUi        = New-Object System.Windows.Forms.ToolStripMenuItem('Открыть окно PC-Helper v7.3')
 $miUpdate        = New-Object System.Windows.Forms.ToolStripMenuItem('Проверить обновления с GitHub')
 $miExit          = New-Object System.Windows.Forms.ToolStripMenuItem('Выйти из трея (до перезагрузки)')
 
