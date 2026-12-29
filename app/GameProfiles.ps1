@@ -134,15 +134,17 @@ function Get-AutoRecommendedGameProfile {
 function Load-GameProfilesConfig {
     param([string]$RootDir)
     $path = Get-ActiveGuardConfigPath -RootDir $RootDir
-    $night = $false
-    $games = Get-DefaultGameList
-    $dlGuard = $true
-    $vtKey   = ''
+    $night     = $false
+    $autoNight = $true
+    $games     = Get-DefaultGameList
+    $dlGuard   = $true
+    $vtKey     = ''
     if (Test-Path -LiteralPath $path) {
         try {
             $obj = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($null -ne $obj) {
                 if ($obj.PSObject.Properties.Name -contains 'NightQuietMode') { $night = [bool]$obj.NightQuietMode }
+                if ($obj.PSObject.Properties.Name -contains 'AutoNightSchedule') { $autoNight = [bool]$obj.AutoNightSchedule }
                 if ($obj.PSObject.Properties.Name -contains 'DownloadGuardEnabled') { $dlGuard = [bool]$obj.DownloadGuardEnabled }
                 if ($obj.PSObject.Properties.Name -contains 'VirusTotalApiKey' -and $obj.VirusTotalApiKey) { $vtKey = [string]$obj.VirusTotalApiKey }
                 if ($obj.PSObject.Properties.Name -contains 'Games' -and $obj.Games) {
@@ -155,6 +157,7 @@ function Load-GameProfilesConfig {
     return [PSCustomObject]@{
         ConfigPath           = $path
         NightQuietMode       = $night
+        AutoNightSchedule    = $autoNight
         DownloadGuardEnabled = $dlGuard
         VirusTotalApiKey     = $vtKey
         Games                = @($games)
@@ -166,15 +169,18 @@ function Save-GameProfilesConfig {
         [string]$RootDir,
         [bool]$NightQuietMode,
         [array]$Games,
+        [bool]$AutoNightSchedule,
         [bool]$DownloadGuardEnabled,
         [string]$VirusTotalApiKey
     )
-    $existing = Load-GameProfilesConfig -RootDir $RootDir
-    $finalDlGuard = if ($PSBoundParameters.ContainsKey('DownloadGuardEnabled')) { [bool]$DownloadGuardEnabled } else { [bool]$existing.DownloadGuardEnabled }
-    $finalVtKey   = if ($PSBoundParameters.ContainsKey('VirusTotalApiKey'))     { $VirusTotalApiKey.Trim() }    else { [string]$existing.VirusTotalApiKey }
+    $existing       = Load-GameProfilesConfig -RootDir $RootDir
+    $finalAutoNight = if ($PSBoundParameters.ContainsKey('AutoNightSchedule'))    { [bool]$AutoNightSchedule }    else { [bool]$existing.AutoNightSchedule }
+    $finalDlGuard   = if ($PSBoundParameters.ContainsKey('DownloadGuardEnabled')) { [bool]$DownloadGuardEnabled } else { [bool]$existing.DownloadGuardEnabled }
+    $finalVtKey     = if ($PSBoundParameters.ContainsKey('VirusTotalApiKey'))     { $VirusTotalApiKey.Trim() }    else { [string]$existing.VirusTotalApiKey }
 
     $payload = [PSCustomObject]@{
         NightQuietMode       = $NightQuietMode
+        AutoNightSchedule    = $finalAutoNight
         DownloadGuardEnabled = $finalDlGuard
         VirusTotalApiKey     = $finalVtKey
         Games                = @($Games)

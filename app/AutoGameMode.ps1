@@ -130,9 +130,10 @@ function Install-AutoGameMode {
         Copy-Item -Path (Join-Path $SourceRootDir 'app\*') -Destination $destApp -Recurse -Force -ErrorAction Stop
     }
 
-    # Сохраняем конфиг с профилями игр и настройками сторожа v7.0, бережно сохраняя пользовательские игры и ключ VT
+    # Сохраняем конфиг с профилями игр и настройками сторожа v7.2, бережно сохраняя пользовательские игры и ключ VT
     $cfgFile = Join-Path $script:InstallDir 'guard_config.json'
     $existingGames = $null
+    $autoNightOn   = $true
     $dlGuardOn     = $true
     $vtKey         = ''
     if (Test-Path -LiteralPath $cfgFile) {
@@ -140,6 +141,9 @@ function Install-AutoGameMode {
             $old = Get-Content -LiteralPath $cfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($old -and ($old.PSObject.Properties.Name -contains 'Games') -and $old.Games) {
                 $existingGames = @($old.Games)
+            }
+            if ($old -and ($old.PSObject.Properties.Name -contains 'AutoNightSchedule')) {
+                $autoNightOn = [bool]$old.AutoNightSchedule
             }
             if ($old -and ($old.PSObject.Properties.Name -contains 'DownloadGuardEnabled')) {
                 $dlGuardOn = [bool]$old.DownloadGuardEnabled
@@ -158,6 +162,7 @@ function Install-AutoGameMode {
     }
     $cfgJson = (@{
         NightQuietMode       = $NightQuietDefault
+        AutoNightSchedule    = $autoNightOn
         DownloadGuardEnabled = $dlGuardOn
         VirusTotalApiKey     = $vtKey
         Games                = $existingGames

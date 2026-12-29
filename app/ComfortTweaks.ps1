@@ -336,3 +336,66 @@ function Get-LowDiskSpaceWarnings {
     } catch {}
     return @($warnings)
 }
+
+function Get-RecycleBinSizeGb {
+    try {
+        $shell = New-Object -ComObject Shell.Application
+        $bin   = $shell.NameSpace(10)
+        $bytes = [int64]0
+        if ($bin) {
+            foreach ($item in $bin.Items()) {
+                try { $bytes += [int64]$item.Size } catch {}
+            }
+        }
+        try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($shell) } catch {}
+        return [math]::Round($bytes / 1GB, 1)
+    } catch {
+        return 0.0
+    }
+}
+
+function Get-TopResourceProcessesText {
+    try {
+        $cores = [math]::Max(1, [Environment]::ProcessorCount)
+        $sample1 = @{}
+        foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
+            if ($p.ProcessName -in @('Idle', 'System')) { continue }
+            try { $sample1[$p.Id] = $p.TotalProcessorTime.TotalMilliseconds } catch {}
+        }
+
+        Start-Sleep -Milliseconds 300
+
+        $cpuByName = @{}
+        $ramByName = @{}
+        foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) {
+            $name = $p.ProcessName
+            if ($name -in @('Idle', 'System', 'Memory Compression', 'Registry')) { continue }
+            $wsMb = [math]::Round($p.WorkingSet64 / 1MB, 0)
+            if ($ramByName.ContainsKey($name)) { $ramByName[$name] += $wsMb } else { $ramByName[$name] = $wsMb }
+
+            if ($sample1.ContainsKey($p.Id)) {
+                try {
+                    $deltaMs = $p.TotalProcessorTime.TotalMilliseconds - $sample1[$p.Id]
+                    if ($deltaMs -gt 0) {
+                        $pct = ($deltaMs / (300.0 * $cores)) * 100.0
+                        if ($cpuByName.ContainsKey($name)) { $cpuByName[$name] += $pct } else { $cpuByName[$name] = $pct }
+                    }
+                } catch {}
+            }
+        }
+
+        $topRam = @($ramByName.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 3 | ForEach-Object {
+            $val = if ($_.Value -ge 1024) { "$([math]::Round($_.Value / 1024, 1)) ГБ" } else { "$($_.Value) МБ" }
+            "$($_.Key) ($val)"
+        })
+        $topCpu = @($cpuByName.GetEnumerator() | Where-Object { $_.Value -ge 1.0 } | Sort-Object Value -Descending | Select-Object -First 3 | ForEach-Object {
+            "$($_.Key) ($([math]::Round($_.Value, 0))%)"
+        })
+
+        $ramLine = if ($topRam.Count -gt 0) { "ОЗУ: $($topRam -join ', ')" } else { 'ОЗУ: тихо' }
+        $cpuLine = if ($topCpu.Count -gt 0) { "CPU: $($topCpu -join ', ')" } else { 'CPU: тихо (все < 1%)' }
+        return "$ramLine`r`n$cpuLine"
+    } catch {
+        return 'Не удалось замерить нагрузку процессов.'
+    }
+}

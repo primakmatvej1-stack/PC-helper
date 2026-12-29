@@ -28,6 +28,7 @@ $script:ConfigPath      = Join-Path $script:RootDir 'guard_config.json'
 $script:WeeklyPath      = Join-Path $script:RootDir 'last_weekly_clean.txt'
 $script:UpdateCheckPath = Join-Path $script:RootDir 'last_update_check.txt'
 $script:DiskWarnPath    = Join-Path $script:RootDir 'last_disk_warn.txt'
+$script:RecycleWarnPath = Join-Path $script:RootDir 'last_recycle_warn.txt'
 
 . (Join-Path $script:AppDir 'RamCleaner.ps1')
 . (Join-Path $script:AppDir 'Updater.ps1')
@@ -82,16 +83,20 @@ function Get-DefaultGameProfiles {
 }
 
 function Get-GuardConfig {
-    $night   = $false
-    $dlGuard = $true
-    $vtKey   = ''
-    $games   = Get-DefaultGameProfiles
+    $night     = $false
+    $autoNight = $true
+    $dlGuard   = $true
+    $vtKey     = ''
+    $games     = Get-DefaultGameProfiles
     if (Test-Path -LiteralPath $script:ConfigPath) {
         try {
             $obj = Get-Content -LiteralPath $script:ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($null -ne $obj) {
                 if ($obj.PSObject.Properties.Name -contains 'NightQuietMode') {
                     $night = [bool]$obj.NightQuietMode
+                }
+                if ($obj.PSObject.Properties.Name -contains 'AutoNightSchedule') {
+                    $autoNight = [bool]$obj.AutoNightSchedule
                 }
                 if ($obj.PSObject.Properties.Name -contains 'DownloadGuardEnabled') {
                     $dlGuard = [bool]$obj.DownloadGuardEnabled
@@ -108,6 +113,7 @@ function Get-GuardConfig {
     }
     return [PSCustomObject]@{
         NightQuietMode       = $night
+        AutoNightSchedule    = $autoNight
         DownloadGuardEnabled = $dlGuard
         VirusTotalApiKey     = $vtKey
         Games                = $games
@@ -176,9 +182,36 @@ $script:PausedServices     = New-Object System.Collections.ArrayList
 $script:SessionPurges      = 0
 $script:LastPurgeTime      = [datetime]::MinValue
 $script:AutoDetectCache    = @{}
-$script:LastDownloadResult = $null
-$script:LastBalloonAction  = ''
-$script:CpuPercentCache    = 0
+$script:LastDownloadResult  = $null
+$script:LastBalloonAction   = ''
+$script:CpuPercentCache     = 0
+$script:LastBrowserHintTime = [datetime]::MinValue
+
+function Test-IsAutoNightActiveNow {
+    if (-not $script:Config.AutoNightSchedule) { return $false }
+    $h = (Get-Date).Hour
+    return ($h -ge 23 -or $h -lt 8)
+}
+
+function Get-BackgroundBrowsersRamInfo {
+    $totalBytes = [int64]0
+    $found = New-Object System.Collections.ArrayList
+    foreach ($b in @('browser', 'chrome', 'msedge', 'opera', 'firefox', 'brave', 'vivaldi')) {
+        $procs = @(Get-Process -Name $b -ErrorAction SilentlyContinue)
+        if ($procs.Count -gt 0) {
+            $sum = ($procs | Measure-Object -Property WorkingSet64 -Sum).Sum
+            if ($null -ne $sum -and $sum -gt 0) {
+                $totalBytes += [int64]$sum
+                [void]$found.Add($b)
+            }
+        }
+    }
+    return [PSCustomObject]@{
+        TotalMb = [math]::Round($totalBytes / 1MB, 0)
+        TotalGb = [math]::Round($totalBytes / 1GB, 1)
+        Names   = @($found)
+    }
+}
 
 # Лёгкий счётчик загрузки CPU (0% нагрузки)
 $script:CpuCounter = $null
@@ -280,7 +313,8 @@ function Apply-ActiveProfile {
     )
 
     $effective = $Profile
-    if ($script:Config.NightQuietMode -and $effective -eq 'Max') {
+    $nightNow  = ($script:Config.NightQuietMode -or (Test-IsAutoNightActiveNow))
+    if ($nightNow -and $effective -eq 'Max') {
         $effective = 'Quiet'
     }
 
@@ -291,6 +325,18 @@ function Apply-ActiveProfile {
     $wasIdle = ($script:ActiveProfile -in @('Idle', 'Cinema'))
     $script:ActiveProfile  = $effective
     $script:ActiveGameName = $GameName
+
+    # Умный совет про «забытый браузер» при входе в тяжёлую игру (ничего не закрывает сам!)
+    if ($wasIdle -and $Profile -eq 'Max' -and $GameName -ne 'Вручную') {
+        if (((Get-Date) - $script:LastBrowserHintTime).TotalMinutes -ge 30) {
+            $br = Get-BackgroundBrowsersRamInfo
+            if ($br.TotalMb -ge 1200) {
+                $script:LastBrowserHintTime = Get-Date
+                $script:LastBalloonAction   = 'CLOSE_BROWSERS'
+                $script:Notify.ShowBalloonTip(5500, "Браузер ест $($br.TotalGb) ГБ ОЗУ в фоне!", "Ты запустил $GameName. Кликни по этому уведомлению, чтобы закрыть браузер и освободить память для игры!", [System.Windows.Forms.ToolTipIcon]::Info)
+            }
+        }
+    }
 
     switch ($effective) {
         'Max' {
@@ -441,6 +487,23 @@ function Invoke-DailyDiskSpaceCheckIfDue {
     } catch {}
 }
 
+function Invoke-WeeklyRecycleCheckIfDue {
+    if ($script:ActiveProfile -notin @('Idle', 'Cinema')) { return }
+    try {
+        if (Test-Path -LiteralPath $script:RecycleWarnPath) {
+            $raw = (Get-Content -LiteralPath $script:RecycleWarnPath -Raw -ErrorAction SilentlyContinue).Trim()
+            $dt  = [datetime]::MinValue
+            if ([datetime]::TryParse($raw, [ref]$dt) -and (((Get-Date) - $dt).TotalDays -lt 7)) { return }
+        }
+        [System.IO.File]::WriteAllText($script:RecycleWarnPath, (Get-Date).ToString('o'), [System.Text.UTF8Encoding]::new($false))
+        $binGb = Get-RecycleBinSizeGb
+        if ($binGb -ge 3.0) {
+            $script:LastBalloonAction = 'OPEN_RECYCLE'
+            $script:Notify.ShowBalloonTip(5000, "В Корзине накопилось $binGb ГБ!", 'Кликни сюда, чтобы открыть Корзину и при желании очистить место на SSD.', [System.Windows.Forms.ToolTipIcon]::Info)
+        }
+    } catch {}
+}
+
 function Process-DownloadWatcherQueue {
     if (-not $script:Config.DownloadGuardEnabled -or -not $script:DownloadWatcher.IsRunning) { return }
     $ready = $script:DownloadWatcher.DequeueReady()
@@ -488,6 +551,7 @@ $miStatus        = New-Object System.Windows.Forms.ToolStripMenuItem('Режим
 $miStatus.Enabled = $false
 $miDayMode       = New-Object System.Windows.Forms.ToolStripMenuItem('Дневной режим (по профилям игр)')
 $miNightMode     = New-Object System.Windows.Forms.ToolStripMenuItem('Ночной режим (тише кулер CPU везде)')
+$miAutoNight     = New-Object System.Windows.Forms.ToolStripMenuItem('Авто-ночной тихий режим (23:00–08:00)')
 $miCinemaMode    = New-Object System.Windows.Forms.ToolStripMenuItem('Режим «Кино / YouTube» (тихо + не гасить экран)')
 
 $miDownloadGuard = New-Object System.Windows.Forms.ToolStripMenuItem('Сторож папки «Загрузки» (от вирусов)')
@@ -509,14 +573,15 @@ $miSdCancel       = New-Object System.Windows.Forms.ToolStripMenuItem('Отме�
 
 # Подменю: Полезные мелочи (1 клик)
 $miToolsMenu      = New-Object System.Windows.Forms.ToolStripMenuItem('Полезные мелочи (1 клик)')
+$miWhoLoadsPc     = New-Object System.Windows.Forms.ToolStripMenuItem('Кто сейчас грузит ПК? (Топ ОЗУ и CPU)')
 $miShieldNow      = New-Object System.Windows.Forms.ToolStripMenuItem('Проверить щит безопасности (4 флага) сейчас')
 $miRestartExpl    = New-Object System.Windows.Forms.ToolStripMenuItem('Перезапустить Проводник (если зависла панель)')
 $miFlushDns       = New-Object System.Windows.Forms.ToolStripMenuItem('Сбросить кэш сети / DNS (если тупит интернет)')
 $miCopySpecs      = New-Object System.Windows.Forms.ToolStripMenuItem('Скопировать краткую сводку ПК в буфер')
 $miOpenDownloads  = New-Object System.Windows.Forms.ToolStripMenuItem('Открыть папку «Загрузки»')
-[void]$miToolsMenu.DropDownItems.AddRange(@($miShieldNow, $miRestartExpl, $miFlushDns, $miCopySpecs, $miOpenDownloads))
+[void]$miToolsMenu.DropDownItems.AddRange(@($miWhoLoadsPc, $miShieldNow, $miRestartExpl, $miFlushDns, $miCopySpecs, $miOpenDownloads))
 
-$miOpenUi        = New-Object System.Windows.Forms.ToolStripMenuItem('Открыть окно PC-Helper v7.0')
+$miOpenUi        = New-Object System.Windows.Forms.ToolStripMenuItem('Открыть окно PC-Helper v7.2')
 $miUpdate        = New-Object System.Windows.Forms.ToolStripMenuItem('Проверить обновления с GitHub')
 $miExit          = New-Object System.Windows.Forms.ToolStripMenuItem('Выйти из трея (до перезагрузки)')
 
@@ -524,6 +589,7 @@ $miExit          = New-Object System.Windows.Forms.ToolStripMenuItem('Выйти
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 [void]$menu.Items.Add($miDayMode)
 [void]$menu.Items.Add($miNightMode)
+[void]$menu.Items.Add($miAutoNight)
 [void]$menu.Items.Add($miCinemaMode)
 [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
 [void]$menu.Items.Add($miDownloadGuard)
@@ -548,6 +614,7 @@ function Update-TrayVisuals {
 
     $miDayMode.Checked       = (-not $script:Config.NightQuietMode)
     $miNightMode.Checked     = $script:Config.NightQuietMode
+    $miAutoNight.Checked     = $script:Config.AutoNightSchedule
     $miCinemaMode.Checked    = $script:CinemaMode
     $miDownloadGuard.Checked = $script:Config.DownloadGuardEnabled
 
@@ -641,6 +708,18 @@ $miNightMode.Add_Click({
     Update-TrayVisuals
 })
 
+$miAutoNight.Add_Click({
+    $script:Config.AutoNightSchedule = (-not $script:Config.AutoNightSchedule)
+    Save-GuardConfig -ConfigObj $script:Config
+    $script:ConfigLastWrite = (Get-Item -LiteralPath $script:ConfigPath).LastWriteTimeUtc
+    $g = Find-RunningConfiguredGame
+    if ($g) { Apply-ActiveProfile -Profile $g.Profile -GameName $g.Name } elseif ($script:ManualOverride) { Apply-ActiveProfile -Profile 'Max' -GameName 'Вручную' }
+    $stTxt = if ($script:Config.AutoNightSchedule) { 'Авто-ночной тихий режим ВКЛЮЧЁН: с 23:00 до 08:00 кулер сам станет тише!' } else { 'Авто-ночной режим по расписанию выключен.' }
+    $script:LastBalloonAction = ''
+    $script:Notify.ShowBalloonTip(2500, 'PC-Helper — Ночное расписание', $stTxt, [System.Windows.Forms.ToolTipIcon]::Info)
+    Update-TrayVisuals
+})
+
 $miCinemaMode.Add_Click({
     $script:CinemaMode = (-not $script:CinemaMode)
     if ($script:CinemaMode) {
@@ -679,9 +758,9 @@ $miPurgeNow.Add_Click({
     Update-TrayVisuals
 })
 
-$miCloseBrowsers.Add_Click({
+$closeBrowsersAction = {
     $closed = 0
-    foreach ($b in @('browser', 'chrome', 'msedge', 'opera', 'firefox', 'brave')) {
+    foreach ($b in @('browser', 'chrome', 'msedge', 'opera', 'firefox', 'brave', 'vivaldi')) {
         $procs = @(Get-Process -Name $b -ErrorAction SilentlyContinue)
         if ($procs.Count -gt 0) {
             $procs | Stop-Process -Force -ErrorAction SilentlyContinue
@@ -694,7 +773,8 @@ $miCloseBrowsers.Add_Click({
     $script:LastBalloonAction = ''
     $script:Notify.ShowBalloonTip(2500, 'PC-Helper — Освобождение ОЗУ', $msg, [System.Windows.Forms.ToolTipIcon]::Info)
     Update-TrayVisuals
-})
+}
+$miCloseBrowsers.Add_Click($closeBrowsersAction)
 
 $miManualToggle.Add_Click({
     if ($script:ActiveProfile -in @('Max', 'Quiet', 'Light')) {
@@ -705,6 +785,12 @@ $miManualToggle.Add_Click({
         $script:ManualOverride = $true
         Apply-ActiveProfile -Profile 'Max' -GameName 'Вручную'
     }
+})
+
+$miWhoLoadsPc.Add_Click({
+    $summary = Get-TopResourceProcessesText
+    $script:LastBalloonAction = ''
+    $script:Notify.ShowBalloonTip(6000, 'PC-Helper — Кто сейчас грузит ПК', $summary, [System.Windows.Forms.ToolTipIcon]::Info)
 })
 
 $miShieldNow.Add_Click({
@@ -797,6 +883,12 @@ $script:Notify.Add_BalloonTipClicked({
         'OPEN_UI' {
             & $openMainAction
         }
+        'CLOSE_BROWSERS' {
+            & $closeBrowsersAction
+        }
+        'OPEN_RECYCLE' {
+            Start-Process 'explorer.exe' -ArgumentList 'shell:RecycleBinFolder'
+        }
     }
 })
 
@@ -862,6 +954,9 @@ $script:Timer.Add_Tick({
         }
         if (($script:TickCount % 900) -eq 90) {
             [void](Invoke-MonthlySsdTrimIfDue -RootDir $script:RootDir)
+        }
+        if (($script:TickCount % 900) -eq 120) {
+            Invoke-WeeklyRecycleCheckIfDue
         }
         if (($script:TickCount % 150) -eq 10) {
             Invoke-WeeklyQuietCleanupIfDue
