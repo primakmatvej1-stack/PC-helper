@@ -136,11 +136,15 @@ function Load-GameProfilesConfig {
     $path = Get-ActiveGuardConfigPath -RootDir $RootDir
     $night = $false
     $games = Get-DefaultGameList
+    $dlGuard = $true
+    $vtKey   = ''
     if (Test-Path -LiteralPath $path) {
         try {
             $obj = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($null -ne $obj) {
                 if ($obj.PSObject.Properties.Name -contains 'NightQuietMode') { $night = [bool]$obj.NightQuietMode }
+                if ($obj.PSObject.Properties.Name -contains 'DownloadGuardEnabled') { $dlGuard = [bool]$obj.DownloadGuardEnabled }
+                if ($obj.PSObject.Properties.Name -contains 'VirusTotalApiKey' -and $obj.VirusTotalApiKey) { $vtKey = [string]$obj.VirusTotalApiKey }
                 if ($obj.PSObject.Properties.Name -contains 'Games' -and $obj.Games) {
                     $loaded = @($obj.Games)
                     if ($loaded.Count -gt 0) { $games = $loaded }
@@ -149,9 +153,11 @@ function Load-GameProfilesConfig {
         } catch {}
     }
     return [PSCustomObject]@{
-        ConfigPath     = $path
-        NightQuietMode = $night
-        Games          = @($games)
+        ConfigPath           = $path
+        NightQuietMode       = $night
+        DownloadGuardEnabled = $dlGuard
+        VirusTotalApiKey     = $vtKey
+        Games                = @($games)
     }
 }
 
@@ -159,11 +165,19 @@ function Save-GameProfilesConfig {
     param(
         [string]$RootDir,
         [bool]$NightQuietMode,
-        [array]$Games
+        [array]$Games,
+        [bool]$DownloadGuardEnabled,
+        [string]$VirusTotalApiKey
     )
+    $existing = Load-GameProfilesConfig -RootDir $RootDir
+    $finalDlGuard = if ($PSBoundParameters.ContainsKey('DownloadGuardEnabled')) { [bool]$DownloadGuardEnabled } else { [bool]$existing.DownloadGuardEnabled }
+    $finalVtKey   = if ($PSBoundParameters.ContainsKey('VirusTotalApiKey'))     { $VirusTotalApiKey.Trim() }    else { [string]$existing.VirusTotalApiKey }
+
     $payload = [PSCustomObject]@{
-        NightQuietMode = $NightQuietMode
-        Games          = @($Games)
+        NightQuietMode       = $NightQuietMode
+        DownloadGuardEnabled = $finalDlGuard
+        VirusTotalApiKey     = $finalVtKey
+        Games                = @($Games)
     }
     $json = $payload | ConvertTo-Json -Depth 6
 

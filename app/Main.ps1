@@ -27,6 +27,8 @@ if (-not (Test-Path -LiteralPath $script:ReportsDir)) {
 . (Join-Path $script:AppDir 'AutoGameMode.ps1')
 . (Join-Path $script:AppDir 'Updater.ps1')
 . (Join-Path $script:AppDir 'GameProfiles.ps1')
+. (Join-Path $script:AppDir 'DownloadGuard.ps1')
+. (Join-Path $script:AppDir 'ComfortTweaks.ps1')
 
 $script:LastReportPath = $null
 $script:LastReportText = $null
@@ -481,16 +483,16 @@ $script:IsBusy         = $false
                                     <StackPanel>
                                         <DockPanel LastChildFill="True">
                                             <TextBlock x:Name="TxtAutoModeBadge" DockPanel.Dock="Right" Margin="12,0,0,0" Text="НЕ УСТАНОВЛЕН" FontWeight="Bold" FontSize="12" Foreground="#94A3B8" VerticalAlignment="Center"/>
-                                            <TextBlock Text="Авто-игровой + Тихий режим v6 (1 клик и забыть)" FontSize="19.5" FontWeight="Bold" Foreground="#F8FAFC" TextWrapping="Wrap"/>
+                                            <TextBlock Text="Авто-игровой + Тихий режим v7.0 (1 клик и забыть)" FontSize="19.5" FontWeight="Bold" Foreground="#F8FAFC" TextWrapping="Wrap"/>
                                         </DockPanel>
                                         <TextBlock Margin="0,8,0,0" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="20"
-                                                   Text="Один раз нажми кнопку ниже — и больше ничего открывать не нужно! Программа установится в C:\PC-Helper, применит все постоянные ускорители (MPO-фикс AMD, MMCSS, ULPS, телеметрия, сеть, ускорение Discord, файл подкачки 16 ГБ, TdrDelay — settings.xml НЕ трогает!) и будет тихо сидеть иконкой возле часов. На YouTube ПК тихий («Сбалансированный»), при запуске Majestic RP сам включает полную мощь (Xeon 0% парковки, таймер 1 мс, авто-очистка ОЗУ, пауза Windows Update/Search, анти-вылет AFK), а при выходе возвращает тишину."/>
+                                                   Text="Один раз нажми кнопку ниже — и больше ничего открывать не нужно! Программа установится в C:\PC-Helper, применит все постоянные ускорители (MPO-фикс AMD, MMCSS, ULPS, телеметрия, сеть, ускорение Discord, файл подкачки 16 ГБ, TdrDelay, Комфорт Windows v7 — settings.xml НЕ трогает!) и будет тихо сидеть иконкой возле часов: сама узнаёт любые игры, охраняет папку «Загрузки» от вирусов, держит режим «Кино / YouTube», таймер выключения и авто-щит безопасности раз в день."/>
 
                                         <CheckBox x:Name="ChkNightQuietDefault" IsChecked="False" Margin="0,12,0,0" Foreground="#A7F3D0"
                                                   Content="Включить «Ночной тихий» игровой профиль по умолчанию (тише кулер CPU; всегда можно переключить возле часов)"/>
 
                                         <Button x:Name="BtnInstallAutoMode" Style="{StaticResource HeroButton}" Margin="0,14,0,0" Height="54"
-                                                Content="УСТАНОВИТЬ АВТО-ИГРОВОЙ РЕЖИМ v6 (1 КЛИК И ЗАБЫТЬ)"/>
+                                                Content="УСТАНОВИТЬ АВТО-ИГРОВОЙ РЕЖИМ v7.0 (1 КЛИК И ЗАБЫТЬ)"/>
 
                                         <WrapPanel Margin="0,10,0,0">
                                             <Button x:Name="BtnOneClick" Style="{StaticResource GhostButton}" Margin="0,0,10,6"
@@ -502,6 +504,33 @@ $script:IsBusy         = $false
                                         <TextBox x:Name="TxtAutoModeLog" Visibility="Collapsed" Margin="0,10,0,0" Height="155" IsReadOnly="True"
                                                  TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0C111B" Foreground="#E2E8F0"
                                                  BorderBrush="#1F4A3D" FontFamily="Consolas" FontSize="11.5" Padding="10"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- Карточка v7.0: Комфорт и «резкий» Windows (100% обратимо) -->
+                                <Border Margin="0,14,0,0" BorderBrush="#3B2F63" BorderThickness="1.5" CornerRadius="14" Padding="18">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#16142A" Offset="0"/>
+                                            <GradientStop Color="#111A2B" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <StackPanel>
+                                        <TextBlock Text="Комфорт и «резкий» Windows v7.0 (чтобы комп летал каждый день)" FontSize="15" FontWeight="Bold" Foreground="#C4B5FD"/>
+                                        <TextBlock Margin="0,5,0,6" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="19"
+                                                   Text="Безопасные улучшения на каждый день (100% обратимы в 1 клик): убирает тормозной веб-поиск и рекламу, отключает писк «Залипания клавиш» в играх и не даёт Windows убавлять громкость игры при звонках в Discord."/>
+                                        <CheckBox x:Name="ChkComfortNoAds" IsChecked="True" Content="Убрать веб-поиск Bing из «Пуска», рекламу, виджеты новостей и показать реальные расширения файлов (.exe)"/>
+                                        <CheckBox x:Name="ChkComfortSnappy" IsChecked="True" Content="Ускорить отклик меню (50 мс) + отключить «Залипание клавиш» (5× Shift больше не свернёт игру!)"/>
+                                        <CheckBox x:Name="ChkComfortAudio" IsChecked="True" Foreground="#A7F3D0" Content="Не приглушать звук игры/YouTube при звонках в Discord + убрать экраны «Завершите настройку»"/>
+                                        <WrapPanel Margin="0,8,0,0">
+                                            <Button x:Name="BtnApplyComfort" Style="{StaticResource AccentButton}" Padding="16,9" FontSize="12.5" Margin="0,0,10,6"
+                                                    Content="ПРИМЕНИТЬ КОМФОРТ И РЕЗКИЙ WINDOWS"/>
+                                            <Button x:Name="BtnRevertComfort" Style="{StaticResource GhostButton}" Margin="0,0,0,6"
+                                                    Content="Вернуть стандарт Windows"/>
+                                        </WrapPanel>
+                                        <TextBox x:Name="TxtComfortLog" Visibility="Collapsed" Margin="0,8,0,0" Height="95" IsReadOnly="True"
+                                                 TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="#0E131D" Foreground="#E2E8F0"
+                                                 BorderBrush="#3B2F63" FontFamily="Consolas" FontSize="11.5" Padding="10"/>
                                     </StackPanel>
                                 </Border>
 
@@ -848,6 +877,51 @@ $script:IsBusy         = $false
                         <!-- ==================== СТРАНИЦА 6: АНТИВИРУСЫ (ПРОФИ) ==================== -->
                         <ScrollViewer x:Name="PageAv" VerticalScrollBarVisibility="Auto" Padding="22,18,22,18" Visibility="Collapsed">
                             <StackPanel>
+                                <!-- Карточка v7.0: Сторож папки «Загрузки», VirusTotal и Авто-щит -->
+                                <Border Background="#111C26" BorderBrush="#1F4A3D" BorderThickness="1.5" CornerRadius="14" Padding="18" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <DockPanel LastChildFill="True">
+                                            <TextBlock x:Name="TxtDlGuardBadge" DockPanel.Dock="Right" Margin="12,0,0,0" Text="ВКЛЮЧЁН" FontWeight="Bold" FontSize="12" Foreground="#10B981" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Сторож папки «Загрузки» (v7.0) + VirusTotal + Авто-щит" FontSize="15.5" FontWeight="Bold" Foreground="#6EE7B7"/>
+                                        </DockPanel>
+                                        <TextBlock Margin="0,6,0,8" Foreground="#CBD5E1" TextWrapping="Wrap" LineHeight="19"
+                                                   Text="Следит ТОЛЬКО за папкой «Загрузки» (Steam и Epic не трогает!). Каждый новый .exe/.msi/.scr/.bat/.ps1/.zip прогоняется через Windows Defender, проверку опасных скриптов и подписи. Если файл без подписи или опасен — выскочит предупреждение возле часов с 1-клик проверкой в VirusTotal (70 антивирусов)."/>
+                                        <CheckBox x:Name="ChkDownloadGuardOn" IsChecked="True" Foreground="#A7F3D0"
+                                                  Content="Включить автоматическую защиту папки «Загрузки» возле часов"/>
+
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="API-ключ VirusTotal (необязательно):" VerticalAlignment="Center" Foreground="#94A3B8" Margin="0,0,10,0" FontSize="12"/>
+                                            <TextBox x:Name="TxtVtApiKey" Grid.Column="1" Background="#0C111B" Foreground="#F1F5F9" BorderBrush="#2D3A50" Padding="8,6" FontSize="12"
+                                                     ToolTip="Оставь пустым — проверка откроется в браузере в 1 клик. С бесплатным ключом сразу напишет X/70 антивирусов прямо в уведомлении!"/>
+                                            <Button x:Name="BtnSaveGuardSettings" Grid.Column="2" Style="{StaticResource AccentButton}" Margin="8,0,0,0" Padding="14,7" FontSize="12" Content="Сохранить"/>
+                                        </Grid>
+
+                                        <WrapPanel Margin="0,10,0,0">
+                                            <Button x:Name="BtnRunShieldNow" Style="{StaticResource GhostButton}" Margin="0,0,8,6" Content="Проверить авто-щит (4 флага) сейчас"/>
+                                            <Button x:Name="BtnOpenVtSite" Style="{StaticResource GhostButton}" Margin="0,0,8,6" Content="Открыть VirusTotal.com"/>
+                                            <Button x:Name="BtnRefreshDlLog" Style="{StaticResource GhostButton}" Margin="0,0,0,6" Content="Обновить журнал"/>
+                                        </WrapPanel>
+
+                                        <TextBlock x:Name="TxtDownloadGuardStatus" Margin="0,6,0,6" Foreground="#94A3B8" FontSize="12" TextWrapping="Wrap"/>
+
+                                        <ListView x:Name="ListDownloadLog" Height="115" Background="#0C111B" BorderBrush="#233046" Foreground="#E2E8F0" SelectionMode="Single">
+                                            <ListView.View>
+                                                <GridView>
+                                                    <GridViewColumn Header="Время" Width="85" DisplayMemberBinding="{Binding Timestamp}"/>
+                                                    <GridViewColumn Header="Статус" Width="80" DisplayMemberBinding="{Binding Severity}"/>
+                                                    <GridViewColumn Header="Файл" Width="180" DisplayMemberBinding="{Binding FileName}"/>
+                                                    <GridViewColumn Header="Итог (2× клик = VirusTotal)" Width="360" DisplayMemberBinding="{Binding Reasons}"/>
+                                                </GridView>
+                                            </ListView.View>
+                                        </ListView>
+                                    </StackPanel>
+                                </Border>
+
                                 <Border Background="#131926" BorderBrush="#233046" BorderThickness="1" CornerRadius="14" Padding="20">
                                     <StackPanel>
                                         <TextBlock Text="Профессиональные официальные сканеры (бесплатно, без установки)" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
@@ -973,7 +1047,7 @@ $ui['NavFps'].Add_Click({ Select-NavPage 'PageFps' })
 $ui['NavDiag'].Add_Click({ Select-NavPage 'PageDiag' })
 $ui['NavClean'].Add_Click({ Select-NavPage 'PageClean' })
 $ui['NavStartup'].Add_Click({ Select-NavPage 'PageStartup'; Update-StartupList; Update-HeavyRamList })
-$ui['NavAv'].Add_Click({ Select-NavPage 'PageAv' })
+$ui['NavAv'].Add_Click({ Select-NavPage 'PageAv'; Update-DownloadGuardUi })
 Select-NavPage 'PageHome'
 
 # --- Загрузка живых HUD-метрик железа при старте ---
@@ -1007,7 +1081,7 @@ function Update-HudHeaderSpecs {
 function Set-UiBusy {
     param([bool]$Busy, [string]$StatusText = '')
     $script:IsBusy = $Busy
-    $buttons = @('BtnCheckUpdate', 'BtnInstallAutoMode', 'BtnUninstallAutoMode', 'BtnOneClick', 'BtnGtaUltraBoost', 'BtnGtaUltraRevert', 'BtnRemoveMiner', 'BtnRunDiag', 'BtnMeasureClean', 'BtnRunClean', 'BtnApplyFps', 'BtnRevertFps', 'BtnDefenderQuick', 'BtnDefenderOffline')
+    $buttons = @('BtnCheckUpdate', 'BtnInstallAutoMode', 'BtnUninstallAutoMode', 'BtnApplyComfort', 'BtnRevertComfort', 'BtnRunShieldNow', 'BtnOneClick', 'BtnGtaUltraBoost', 'BtnGtaUltraRevert', 'BtnRemoveMiner', 'BtnRunDiag', 'BtnMeasureClean', 'BtnRunClean', 'BtnApplyFps', 'BtnRevertFps', 'BtnDefenderQuick', 'BtnDefenderOffline')
     foreach ($b in $buttons) {
         if ($ui.ContainsKey($b)) { $ui[$b].IsEnabled = (-not $Busy) }
     }
@@ -1105,20 +1179,20 @@ function Update-AutoModeBadge {
         if ($st.IsInstalled -and $st.IsRunning) {
             $ui['TxtAutoModeBadge'].Text = 'АКТИВЕН В ТРЕЕ'
             $ui['TxtAutoModeBadge'].Foreground = $bc.ConvertFromString('#10B981')
-            $ui['BtnInstallAutoMode'].Content = 'ОБНОВИТЬ И ПЕРЕУСТАНОВИТЬ АВТО-РЕЖИМ v6'
+            $ui['BtnInstallAutoMode'].Content = 'ОБНОВИТЬ И ПЕРЕУСТАНОВИТЬ АВТО-РЕЖИМ v7.0'
         } elseif ($st.IsInstalled) {
             $ui['TxtAutoModeBadge'].Text = 'УСТАНОВЛЕН (перезагрузи ПК)'
             $ui['TxtAutoModeBadge'].Foreground = $bc.ConvertFromString('#F59E0B')
-            $ui['BtnInstallAutoMode'].Content = 'ОБНОВИТЬ И ЗАПУСТИТЬ АВТО-РЕЖИМ v6'
+            $ui['BtnInstallAutoMode'].Content = 'ОБНОВИТЬ И ЗАПУСТИТЬ АВТО-РЕЖИМ v7.0'
         } else {
             $ui['TxtAutoModeBadge'].Text = 'НЕ УСТАНОВЛЕН'
             $ui['TxtAutoModeBadge'].Foreground = $bc.ConvertFromString('#94A3B8')
-            $ui['BtnInstallAutoMode'].Content = 'УСТАНОВИТЬ АВТО-ИГРОВОЙ РЕЖИМ v6 (1 КЛИК И ЗАБЫТЬ)'
+            $ui['BtnInstallAutoMode'].Content = 'УСТАНОВИТЬ АВТО-ИГРОВОЙ РЕЖИМ v7.0 (1 КЛИК И ЗАБЫТЬ)'
         }
     } catch {}
 }
 
-# 0. ГЛАВНАЯ КНОПКА v6: УСТАНОВИТЬ АВТО-ИГРОВОЙ + ТИХИЙ РЕЖИМ (1 КЛИК И ЗАБЫТЬ)
+# 0. ГЛАВНАЯ КНОПКА v7.0: УСТАНОВИТЬ АВТО-ИГРОВОЙ + ТИХИЙ РЕЖИМ (1 КЛИК И ЗАБЫТЬ)
 $ui['BtnInstallAutoMode'].Add_Click({
     $params = @{
         SourceRootDir     = $script:RootDir
@@ -1127,11 +1201,12 @@ $ui['BtnInstallAutoMode'].Add_Click({
     $work = {
         . (Join-Path $AppDir 'Optimizer.ps1')
         . (Join-Path $AppDir 'GtaBooster.ps1')
+        . (Join-Path $AppDir 'ComfortTweaks.ps1')
         . (Join-Path $AppDir 'AutoGameMode.ps1')
         $progress = { param($msg) $SyncState.Status = $msg }
         return Install-AutoGameMode -SourceRootDir $JobParams.SourceRootDir -NightQuietDefault $JobParams.NightQuietDefault -OnProgress $progress
     }
-    Start-BackgroundJob -InitialStatus 'Устанавливаю Авто-игровой + Тихий режим v6 (1–2 мин)...' -WorkBlock $work -Parameters $params -OnCompleted {
+    Start-BackgroundJob -InitialStatus 'Устанавливаю Авто-игровой + Тихий режим v7.0 (1–2 мин)...' -WorkBlock $work -Parameters $params -OnCompleted {
         param($logText, $err)
         $ui['TxtAutoModeLog'].Visibility = 'Visible'
         if ($logText) { $ui['TxtAutoModeLog'].Text = $logText }
@@ -1139,7 +1214,7 @@ $ui['BtnInstallAutoMode'].Add_Click({
         Update-AutoModeBadge
         Update-HudHeaderSpecs
         $ui['TxtStatusBar'].Text = 'Готово! Иконка молнии появилась возле часов. Перезагрузи ПК 1 раз — дальше всё само!'
-        [System.Windows.MessageBox]::Show("Авто-игровой + Тихий режим v6 установлен!`r`n`r`n• settings.xml НЕ трогался.`r`n• Программа скопирована в C:\PC-Helper и тихо работает иконкой возле часов.`r`n• Перезагрузи компьютер 1 раз (чтобы вступили в силу MPO-фикс AMD, TdrDelay и файл подкачки 16 ГБ) — после этого окно PC-Helper открывать больше НЕ нужно, всё будет переключаться само при входе и выходе из Majestic RP!", 'PC-Helper v6 установлен', 'OK', 'Information') | Out-Null
+        [System.Windows.MessageBox]::Show("Авто-игровой + Тихий режим v7.0 установлен!`r`n`r`n• settings.xml НЕ трогался.`r`n• Применены ускорители + Комфорт Windows v7 (без Bing, рекламы, залипания Shift и приглушения Discord).`r`n• Программа скопирована в C:\PC-Helper, сторож папки «Загрузки» и авто-щит уже работают возле часов!`r`n• Перезагрузи компьютер 1 раз — дальше всё будет работать САМО!", 'PC-Helper v7.0 установлен', 'OK', 'Information') | Out-Null
     }
 })
 
@@ -1149,6 +1224,7 @@ $ui['BtnUninstallAutoMode'].Add_Click({
     $work = {
         . (Join-Path $AppDir 'Optimizer.ps1')
         . (Join-Path $AppDir 'GtaBooster.ps1')
+        . (Join-Path $AppDir 'ComfortTweaks.ps1')
         . (Join-Path $AppDir 'AutoGameMode.ps1')
         $progress = { param($msg) $SyncState.Status = $msg }
         return Uninstall-AutoGameMode -OnProgress $progress
@@ -1159,6 +1235,40 @@ $ui['BtnUninstallAutoMode'].Add_Click({
         if ($logText) { $ui['TxtAutoModeLog'].Text = $logText }
         Update-AutoModeBadge
         $ui['TxtStatusBar'].Text = 'Авто-режим удалён, стандартные настройки Windows возвращены.'
+    }
+})
+
+# 0б. КАРТОЧКА v7.0: КОМФОРТ И «РЕЗКИЙ» WINDOWS (100% ОБРАТИМО)
+$ui['BtnApplyComfort'].Add_Click({
+    $cOpts = @{
+        CleanWindowsNoAds      = [bool]$ui['ChkComfortNoAds'].IsChecked
+        SnappyUi               = [bool]$ui['ChkComfortSnappy'].IsChecked
+        AudioAndDiscordComfort = [bool]$ui['ChkComfortAudio'].IsChecked
+    }
+    $work = {
+        . (Join-Path $AppDir 'ComfortTweaks.ps1')
+        return Invoke-ComfortTweaks -Options $JobParams.Opts
+    }
+    Start-BackgroundJob -InitialStatus 'Применяю Комфорт и «резкий» Windows v7.0...' -WorkBlock $work -Parameters @{ Opts = $cOpts } -OnCompleted {
+        param($logText, $err)
+        $ui['TxtComfortLog'].Visibility = 'Visible'
+        $ui['TxtComfortLog'].Text = if ($logText) { $logText } else { "Ошибка: $err" }
+        $ui['TxtStatusBar'].Text = 'Готово! Комфорт и «резкий» Windows v7.0 применён (для панели задач/Пуска эффект полностью проявится после перезапуска Проводника или перезагрузки).'
+    }
+})
+
+$ui['BtnRevertComfort'].Add_Click({
+    $confirm = [System.Windows.MessageBox]::Show('Вернуть стандартные настройки комфорта Windows (Bing, меню, залипание клавиш, звук Discord, скрытие расширений)?', 'Откат комфорта', 'YesNo', 'Question')
+    if ($confirm -ne 'Yes') { return }
+    $work = {
+        . (Join-Path $AppDir 'ComfortTweaks.ps1')
+        return Restore-ComfortTweaks
+    }
+    Start-BackgroundJob -InitialStatus 'Откатываю настройки комфорта к стандарту Windows...' -WorkBlock $work -OnCompleted {
+        param($logText, $err)
+        $ui['TxtComfortLog'].Visibility = 'Visible'
+        $ui['TxtComfortLog'].Text = if ($logText) { $logText } else { "Ошибка: $err" }
+        $ui['TxtStatusBar'].Text = 'Настройки комфорта возвращены к стандарту Windows.'
     }
 })
 
@@ -1598,7 +1708,67 @@ $ui['BtnKillHeavyApp'].Add_Click({
     }
 })
 
-# 6. Страница «Антивирусы»
+# 6. Страница «Антивирусы» и Сторож папки «Загрузки» (v7.0)
+function Update-DownloadGuardUi {
+    try {
+        $cfg = Load-GameProfilesConfig -RootDir $script:RootDir
+        $ui['ChkDownloadGuardOn'].IsChecked = [bool]$cfg.DownloadGuardEnabled
+        $ui['TxtVtApiKey'].Text             = [string]$cfg.VirusTotalApiKey
+        if ($cfg.DownloadGuardEnabled) {
+            $ui['TxtDlGuardBadge'].Text       = 'ВКЛЮЧЁН'
+            $ui['TxtDlGuardBadge'].Foreground = $bc.ConvertFromString('#10B981')
+        } else {
+            $ui['TxtDlGuardBadge'].Text       = 'ВЫКЛЮЧЕН'
+            $ui['TxtDlGuardBadge'].Foreground = $bc.ConvertFromString('#94A3B8')
+        }
+        $entries = @(Get-DownloadGuardLogEntries -RootDir $script:RootDir)
+        $ui['ListDownloadLog'].ItemsSource = $entries
+        $dlDir = Get-UserDownloadsFolderPath
+        $ui['TxtDownloadGuardStatus'].Text = "Папка под охраной: $dlDir • Проверено файлов в журнале: $($entries.Count)"
+    } catch {}
+}
+
+$ui['BtnSaveGuardSettings'].Add_Click({
+    try {
+        $cfg = Load-GameProfilesConfig -RootDir $script:RootDir
+        $on  = [bool]$ui['ChkDownloadGuardOn'].IsChecked
+        $key = $ui['TxtVtApiKey'].Text.Trim()
+        Save-GameProfilesConfig -RootDir $script:RootDir -NightQuietMode $cfg.NightQuietMode -Games $cfg.Games -DownloadGuardEnabled $on -VirusTotalApiKey $key
+        Update-DownloadGuardUi
+        $ui['TxtDownloadGuardStatus'].Text = 'Сохранено! Трей-агент подхватит настройки Сторожа автоматически за 4 секунды.'
+    } catch {
+        $ui['TxtDownloadGuardStatus'].Text = "Ошибка сохранения: $($_.Exception.Message)"
+    }
+})
+
+$ui['BtnOpenVtSite'].Add_Click({ Start-Process 'https://www.virustotal.com/gui/home/upload' })
+$ui['BtnRefreshDlLog'].Add_Click({ Update-DownloadGuardUi })
+
+$ui['ListDownloadLog'].Add_MouseDoubleClick({
+    $sel = $ui['ListDownloadLog'].SelectedItem
+    if ($sel -and $sel.VtUrl) {
+        Start-Process $sel.VtUrl
+    }
+})
+
+$ui['BtnRunShieldNow'].Add_Click({
+    $work = {
+        . (Join-Path $AppDir 'ComfortTweaks.ps1')
+        return Invoke-DailySecurityShieldCheck -RootDir $JobParams.RootDir -Force
+    }
+    Start-BackgroundJob -InitialStatus 'Проверяю 4 критических флага безопасности (Defender, исключения, winwm.scr, hosts)...' -WorkBlock $work -Parameters @{ RootDir = $script:RootDir } -OnCompleted {
+        param($res, $err)
+        if ($res) {
+            $ui['TxtDownloadGuardStatus'].Text = $res.Summary
+            $ui['TxtStatusBar'].Text = $res.Summary
+            $icon = if ($res.HasAlert) { 'Warning' } else { 'Information' }
+            [System.Windows.MessageBox]::Show($res.Summary, 'Авто-щит PC-Helper v7.0', 'OK', $icon) | Out-Null
+        } elseif ($err) {
+            $ui['TxtDownloadGuardStatus'].Text = "Ошибка авто-щита: $err"
+        }
+    }
+})
+
 $ui['BtnOpenDrWeb'].Add_Click({ Start-Process 'https://free.drweb.ru/cureit/' })
 $ui['BtnOpenKvrt'].Add_Click({ Start-Process 'https://www.kaspersky.ru/downloads/free-virus-removal-tool' })
 $ui['BtnOpenAutoruns'].Add_Click({ Start-Process 'https://learn.microsoft.com/ru-ru/sysinternals/downloads/autoruns' })
@@ -1780,6 +1950,7 @@ $ui['BtnAddCustomGame'].Add_Click({
 # Заполняем живые карточки железа, статус авто-режима и списки
 Update-AutoModeBadge
 Update-GameProfilesGrid
+Update-DownloadGuardUi
 Update-HudHeaderSpecs
 Update-StartupList
 Update-HeavyRamList

@@ -56,11 +56,11 @@ function Install-AutoGameMode {
     )
 
     $log = New-Object System.Text.StringBuilder
-    [void]$log.AppendLine('=== УСТАНОВКА АВТО-ИГРОВОГО + ТИХОГО РЕЖИМА PC-HELPER v6 ===')
+    [void]$log.AppendLine('=== УСТАНОВКА АВТО-ИГРОВОГО + ТИХОГО РЕЖИМА PC-HELPER v7.0 ===')
 
     # 1. Точка восстановления
     if ($OnProgress) { & $OnProgress 'Шаг 1/6: Создаю точку восстановления Windows (страховка)...' }
-    $rp = New-SafeRestorePoint -Description 'PC-Helper v6 Авто-режим'
+    $rp = New-SafeRestorePoint -Description 'PC-Helper v7.0 Авто-режим'
     [void]$log.AppendLine("[Точка восстановления] $($rp.Message)")
 
     # 2. Постоянные безопасные ускорители Windows (НЕ трогаем settings.xml и НЕ трогаем схему питания — ей управляет TrayGuard!)
@@ -103,9 +103,12 @@ function Install-AutoGameMode {
     $pf = Set-FixedPageFile16Gb
     [void]$log.AppendLine($pf.LogText.Trim())
 
-    # 4. Отключаем аппаратное ускорение Discord + быстрая очистка мусора
-    if ($OnProgress) { & $OnProgress 'Шаг 4/6: Отключаю аппаратное ускорение Discord и чищу временный мусор...' }
+    # 4. Отключаем аппаратное ускорение Discord + Комфорт Windows v7.0 + быстрая очистка мусора
+    if ($OnProgress) { & $OnProgress 'Шаг 4/6: Настраиваю комфорт Windows v7 (без Bing/рекламы/залипания Shift/приглушения Discord) и чищу мусор...' }
     [void]$log.AppendLine((Disable-DiscordHardwareAccelerationSafe))
+    if (Get-Command -Name 'Invoke-ComfortTweaks' -ErrorAction SilentlyContinue) {
+        [void]$log.AppendLine((Invoke-ComfortTweaks))
+    }
     $clean = Invoke-SafeCleanup -SelectedIds @('UserTemp', 'WinTemp', 'Shaders', 'DiscordCache', 'WerLogs') -OnProgress $OnProgress
     [void]$log.AppendLine("[Очистка] Освобождено $($clean.FreedText) (удалено файлов: $($clean.DeletedFiles)).")
 
@@ -127,14 +130,22 @@ function Install-AutoGameMode {
         Copy-Item -Path (Join-Path $SourceRootDir 'app\*') -Destination $destApp -Recurse -Force -ErrorAction Stop
     }
 
-    # Сохраняем конфиг с профилями игр (Majestic=Max, Dead by Daylight=Quiet, Roblox=Light), сохраняя пользовательские игры если уже были
+    # Сохраняем конфиг с профилями игр и настройками сторожа v7.0, бережно сохраняя пользовательские игры и ключ VT
     $cfgFile = Join-Path $script:InstallDir 'guard_config.json'
     $existingGames = $null
+    $dlGuardOn     = $true
+    $vtKey         = ''
     if (Test-Path -LiteralPath $cfgFile) {
         try {
             $old = Get-Content -LiteralPath $cfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
             if ($old -and ($old.PSObject.Properties.Name -contains 'Games') -and $old.Games) {
                 $existingGames = @($old.Games)
+            }
+            if ($old -and ($old.PSObject.Properties.Name -contains 'DownloadGuardEnabled')) {
+                $dlGuardOn = [bool]$old.DownloadGuardEnabled
+            }
+            if ($old -and ($old.PSObject.Properties.Name -contains 'VirusTotalApiKey') -and $old.VirusTotalApiKey) {
+                $vtKey = [string]$old.VirusTotalApiKey
             }
         } catch {}
     }
@@ -145,7 +156,12 @@ function Install-AutoGameMode {
             @{ Id = 'Roblox';   Name = 'Roblox';              Processes = @('RobloxPlayerBeta'); Profile = 'Light' }
         )
     }
-    $cfgJson = (@{ NightQuietMode = $NightQuietDefault; Games = $existingGames } | ConvertTo-Json -Depth 6)
+    $cfgJson = (@{
+        NightQuietMode       = $NightQuietDefault
+        DownloadGuardEnabled = $dlGuardOn
+        VirusTotalApiKey     = $vtKey
+        Games                = $existingGames
+    } | ConvertTo-Json -Depth 6)
     [System.IO.File]::WriteAllText($cfgFile, $cfgJson, [System.Text.UTF8Encoding]::new($false))
 
     # 6. Регистрируем задачу Планировщика с правами Highest (тихий автостарт без UAC и без окон!)
@@ -201,6 +217,9 @@ function Uninstall-AutoGameMode {
 
     [void]$log.AppendLine((Disable-AntiCrashIdleFix))
     [void]$log.AppendLine((Restore-DefaultPageFile))
+    if (Get-Command -Name 'Restore-ComfortTweaks' -ErrorAction SilentlyContinue) {
+        [void]$log.AppendLine((Restore-ComfortTweaks))
+    }
     [void]$log.AppendLine((Restore-DefaultWindowsSettings -OnProgress $OnProgress))
 
     [void]$log.AppendLine('Авто-режим полностью удалён. Перезагрузи ПК для полного отката.')
