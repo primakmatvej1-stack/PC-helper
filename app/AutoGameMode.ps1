@@ -72,7 +72,7 @@ function Install-AutoGameMode {
         GpuAmdBoost        = $true
         GameModeAndNoDvr   = $true
         SsdAndMemory       = $true
-        VisualEffects      = $true
+        VisualEffects      = $false
         NetworkGaming      = $true
         RawMouse           = $false
     } -OnProgress $OnProgress

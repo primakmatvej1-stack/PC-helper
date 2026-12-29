@@ -522,6 +522,7 @@ $script:IsBusy         = $false
                                         <CheckBox x:Name="ChkComfortNoAds" IsChecked="True" Content="Убрать веб-поиск Bing из «Пуска», рекламу, виджеты новостей и показать реальные расширения файлов (.exe)"/>
                                         <CheckBox x:Name="ChkComfortSnappy" IsChecked="True" Content="Ускорить отклик меню (50 мс) + отключить «Залипание клавиш» (5× Shift больше не свернёт игру!)"/>
                                         <CheckBox x:Name="ChkComfortAudio" IsChecked="True" Foreground="#A7F3D0" Content="Не приглушать звук игры/YouTube при звонках в Discord + убрать экраны «Завершите настройку»"/>
+                                        <CheckBox x:Name="ChkComfortAnimations" IsChecked="True" Foreground="#93C5FD" Content="Вернуть/сохранить плавные анимации окон и прозрачность Windows (FPS в играх не режет!)"/>
                                         <WrapPanel Margin="0,8,0,0">
                                             <Button x:Name="BtnApplyComfort" Style="{StaticResource AccentButton}" Padding="16,9" FontSize="12.5" Margin="0,0,10,6"
                                                     Content="ПРИМЕНИТЬ КОМФОРТ И РЕЗКИЙ WINDOWS"/>
@@ -709,7 +710,7 @@ $script:IsBusy         = $false
                                         <CheckBox x:Name="ChkGpuAmd" IsChecked="True" Content="Видеокарта AMD RX 570: отключить режим сна ULPS (убирает фризы) + приоритет GPU для GTA V / Majestic"/>
                                         <CheckBox x:Name="ChkGameDvr" IsChecked="True" Content="Включить Игровой режим, полностью выключить запись Xbox GameDVR и фоновые приложения Store"/>
                                         <CheckBox x:Name="ChkSsdMem" IsChecked="True" Content="Оптимизация под SSD и 16 ГБ ОЗУ: отключить лишний SysMain + проверить файл подкачки (от вылетов GTA V)"/>
-                                        <CheckBox x:Name="ChkVisuals" IsChecked="True" Content="Отключить прозрачность и тяжёлые анимации Windows (чёткие шрифты сохраняются)"/>
+                                        <CheckBox x:Name="ChkVisuals" IsChecked="False" Content="Опционально: отключить прозрачность и анимации окон Windows (на RX 570 почти не влияет на FPS)"/>
                                         <CheckBox x:Name="ChkNetGame" IsChecked="True" Content="Сеть для онлайн-RP: включить TCPNoDelay (меньше микрозадержек пакетов) + очистить DNS"/>
                                         <CheckBox x:Name="ChkRawMouse" IsChecked="False" Foreground="#F59E0B" Content="Опционально: отключить ускорение мыши (ровный прицел 1:1 — может быть непривычно на рабочем столе)"/>
 
@@ -1244,6 +1245,7 @@ $ui['BtnApplyComfort'].Add_Click({
         CleanWindowsNoAds      = [bool]$ui['ChkComfortNoAds'].IsChecked
         SnappyUi               = [bool]$ui['ChkComfortSnappy'].IsChecked
         AudioAndDiscordComfort = [bool]$ui['ChkComfortAudio'].IsChecked
+        KeepSmoothAnimations   = [bool]$ui['ChkComfortAnimations'].IsChecked
     }
     $work = {
         . (Join-Path $AppDir 'ComfortTweaks.ps1')
@@ -1297,7 +1299,7 @@ $ui['BtnOneClick'].Add_Click({
             GpuAmdBoost        = $true
             GameModeAndNoDvr   = $true
             SsdAndMemory       = $true
-            VisualEffects      = $true
+            VisualEffects      = $false
             NetworkGaming      = $true
             RawMouse           = $false
         } -OnProgress $progress

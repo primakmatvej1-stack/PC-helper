@@ -17,12 +17,61 @@ function Set-ComfortRegValue {
     New-ItemProperty -Path $Path -Name $Name -Value $Value -PropertyType $Type -Force -ErrorAction SilentlyContinue | Out-Null
 }
 
+if (-not ('PCHelper.WinAnim' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+namespace PCHelper
+{
+    public static class WinAnim
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        private struct ANIMATIONINFO
+        {
+            public uint cbSize;
+            public int iMinAnimate;
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SystemParametersInfo(uint uiAction, uint uiParam, ref ANIMATIONINFO pvParam, uint fWinIni);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SystemParametersInfo(uint uiAction, uint uiParam, IntPtr pvParam, uint fWinIni);
+
+        public static void EnableSmoothAnimations()
+        {
+            try
+            {
+                ANIMATIONINFO ai = new ANIMATIONINFO();
+                ai.cbSize = (uint)Marshal.SizeOf(ai);
+                ai.iMinAnimate = 1;
+                SystemParametersInfo(0x0049, ai.cbSize, ref ai, 0x01 | 0x02);
+                SystemParametersInfo(0x1043, 0, (IntPtr)1, 0x01 | 0x02);
+            }
+            catch { }
+        }
+    }
+}
+'@
+}
+
+function Restore-SmoothWindowsAnimations {
+    Set-ComfortRegValue -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name 'EnableTransparency' -Value 1 -Type DWord
+    Remove-ItemProperty -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name 'MinAnimate' -ErrorAction SilentlyContinue
+    Set-ComfortRegValue -Path 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name 'MinAnimate' -Value '1' -Type String
+    Set-ComfortRegValue -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' -Name 'VisualFXSetting' -Value 0 -Type DWord
+    Set-ComfortRegValue -Path 'HKCU:\Control Panel\Desktop' -Name 'FontSmoothing' -Value '2' -Type String
+    try { [PCHelper.WinAnim]::EnableSmoothAnimations() } catch {}
+}
+
 function Invoke-ComfortTweaks {
     param(
         [hashtable]$Options = @{
             CleanWindowsNoAds      = $true
             SnappyUi               = $true
             AudioAndDiscordComfort = $true
+            KeepSmoothAnimations   = $true
         }
     )
 
@@ -30,6 +79,7 @@ function Invoke-ComfortTweaks {
     $cleanAds   = if ($Options.ContainsKey('CleanWindowsNoAds'))      { [bool]$Options['CleanWindowsNoAds'] }      else { $true }
     $snappyUi   = if ($Options.ContainsKey('SnappyUi'))               { [bool]$Options['SnappyUi'] }               else { $true }
     $audioComf  = if ($Options.ContainsKey('AudioAndDiscordComfort')) { [bool]$Options['AudioAndDiscordComfort'] } else { $true }
+    $keepAnims  = if ($Options.ContainsKey('KeepSmoothAnimations'))   { [bool]$Options['KeepSmoothAnimations'] }   else { $true }
 
     if ($cleanAds) {
         # 1. Отключаем веб-поиск Bing в «Пуске» (мгновенный локальный поиск без тормозов)
@@ -90,6 +140,11 @@ function Invoke-ComfortTweaks {
         Set-ComfortRegValue -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings' -Name 'NOC_GLOBAL_SETTING_ALLOW_TOASTS_ABOVE_LOCK' -Value 0 -Type DWord
 
         [void]$log.Add('[Звук и Discord] Отключено авто-приглушение звука Windows при звонках в Discord (UserDuckingPreference = 3) и лишние уведомления.')
+    }
+
+    if ($keepAnims) {
+        Restore-SmoothWindowsAnimations
+        [void]$log.Add('[Анимации Windows] Плавные анимации окон и прозрачность панели задач восстановлены (FPS в играх не снижают!).')
     }
 
     return ($log -join "`r`n")
